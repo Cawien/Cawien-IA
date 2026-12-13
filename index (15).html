@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191918">
+  <meta name="application-name" content="Cawien IA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Cawien IA — assistant conversationnel multi-moteur.">
+  <title>Cawien IA</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #191918;
+      --panel: #141413;
+      --panel-2: #222220;
+      --panel-3: #2a2926;
+      --line: #34332f;
+      --text: #eeeae4;
+      --muted: #a39d94;
+      --accent: #d97757;
+      --accent-hover: #e58a69;
+      --danger: #e07878;
+      --radius: 16px;
+      --sidebar-width: 280px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); }
+    button, textarea, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .app { display: flex; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
+    .sidebar {
+      width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); display: flex; flex-direction: column;
+      background: var(--panel); border-right: 1px solid var(--line); padding: 18px 14px;
+      z-index: 30; transition: transform .24s ease;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 4px 7px 22px; }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px;
+      color: #171412; background: var(--accent); font-weight: 850; font-size: 19px;
+    }
+    .brand-name { font-size: 16px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .side-primary, .side-secondary { display: grid; gap: 8px; }
+    .side-button {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+      color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 11px;
+      text-align: left; font-size: 13px;
+    }
+    .side-button:hover { background: var(--panel-2); }
+    .side-button.primary { background: var(--panel-2); border-color: var(--line); }
+    .side-button .symbol { width: 19px; text-align: center; color: var(--accent); font-size: 17px; }
+    .side-label { margin: 26px 8px 9px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+    .history { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 4px; }
+    .history-item {
+      border: 0; background: transparent; color: var(--muted); text-align: left; padding: 9px 10px;
+      border-radius: 9px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .history-item:hover { background: var(--panel-2); color: var(--text); }
+    .side-spacer { flex: 1; }
+    .key-status {
+      margin: 12px 4px 14px; padding: 11px; border: 1px solid var(--line); border-radius: 12px;
+      background: #1c1c1a; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11px; color: var(--muted);
+    }
+    .status-count { color: var(--text); font-weight: 700; }
+    .side-footer { border-top: 1px solid var(--line); padding-top: 12px; }
+    .main { min-width: 0; flex: 1; display: flex; flex-direction: column; position: relative; }
+    .topbar {
+      height: 62px; flex: 0 0 62px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; border-bottom: 1px solid rgba(255,255,255,.055); background: rgba(25,25,24,.94);
+      z-index: 5;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .icon-button {
+      width: 38px; height: 38px; border: 1px solid transparent; border-radius: 11px;
+      color: var(--text); background: transparent; display: grid; place-items: center; font-size: 18px;
+    }
+    .icon-button:hover { background: var(--panel-2); border-color: var(--line); }
+    .mobile-brand { display: none; font-weight: 750; font-size: 14px; }
+    .provider-select, .level-select {
+      color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 30px 8px 10px; font-size: 12px; max-width: 155px;
+    }
+    .key-button {
+      border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text);
+      padding: 9px 12px; font-size: 12px; display: flex; align-items: center; gap: 7px;
+    }
+    .key-dot { width: 7px; height: 7px; border-radius: 50%; background: #777; }
+    .key-dot.active { background: #83bd8b; box-shadow: 0 0 0 3px rgba(131,189,139,.12); }
+    .chat-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+    .chat-inner { width: min(820px, 100%); margin: 0 auto; padding: 38px 28px 26px; }
+    .welcome { min-height: min(58vh, 500px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 25px 0 55px; }
+    .welcome-mark {
+      width: 58px; height: 58px; display: grid; place-items: center; background: rgba(217,119,87,.13);
+      border: 1px solid rgba(217,119,87,.28); color: var(--accent); border-radius: 20px; font-size: 28px; margin-bottom: 20px;
+    }
+    .welcome h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: -1.2px; margin: 0 0 10px; }
+    .welcome p { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 390px; margin: 0; }
+    .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 25px; }
+    .suggestion {
+      background: var(--panel-2); border: 1px solid var(--line); color: #d6d0c8; border-radius: 20px;
+      padding: 9px 13px; font-size: 12px;
+    }
+    .suggestion:hover { border-color: var(--accent); }
+    .message { display: flex; gap: 13px; margin: 0 0 28px; align-items: flex-start; }
+    .avatar {
+      flex: 0 0 30px; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+      background: var(--panel-3); color: var(--muted); font-size: 12px; font-weight: 750; margin-top: 1px;
+    }
+    .message.assistant .avatar { background: rgba(217,119,87,.16); color: var(--accent); }
+    .message-body { min-width: 0; flex: 1; font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .message-role { color: var(--muted); font-size: 11px; font-weight: 700; margin: 0 0 7px; }
+    .message-content p { margin: 0 0 12px; }
+    .message-content p:last-child { margin-bottom: 0; }
+    .message-content h1, .message-content h2, .message-content h3 { line-height: 1.3; margin: 22px 0 10px; letter-spacing: -.3px; }
+    .message-content h1 { font-size: 22px; } .message-content h2 { font-size: 18px; } .message-content h3 { font-size: 15px; }
+    .message-content ul, .message-content ol { padding-left: 23px; margin: 8px 0 14px; }
+    .message-content li { padding-left: 3px; margin: 3px 0; }
+    .message-content strong { color: #fff7ee; font-weight: 700; }
+    .message-content code.inline-code { background: #302f2b; color: #f0b49c; border-radius: 5px; padding: 2px 5px; font-size: .9em; }
+    .code-wrap { margin: 13px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #111110; }
+    .code-head { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #22211f; color: var(--muted); font-size: 10px; }
+    .copy-code { border: 0; border-radius: 6px; padding: 5px 8px; background: #35332f; color: var(--text); font-size: 10px; }
+    .code-wrap pre { margin: 0; padding: 13px; overflow-x: auto; line-height: 1.55; font-size: 12px; }
+    .code-wrap pre code { color: #e8d8ca; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .thinking { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    .thinking summary { cursor: pointer; color: #c9a18f; user-select: none; }
+    .thinking p { margin: 8px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: rgba(217,119,87,.07); border-radius: 0 8px 8px 0; }
+    .message-error { color: var(--danger); font-size: 12px; }
+    .typing { display: inline-flex; gap: 5px; padding: 7px 0; }
+    .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite ease-in-out; }
+    .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+    .composer-area { flex: 0 0 auto; padding: 12px 22px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 18%); }
+    .composer { width: min(820px, 100%); margin: 0 auto; border: 1px solid #44413b; background: #222220; border-radius: 18px; padding: 10px 10px 9px 15px; box-shadow: 0 8px 35px rgba(0,0,0,.18); }
+    .composer:focus-within { border-color: rgba(217,119,87,.65); }
+    #promptInput {
+      display: block; width: 100%; min-height: 28px; max-height: 180px; resize: none; border: 0; outline: 0;
+      background: transparent; color: var(--text); font-size: 16px; line-height: 1.5; padding: 3px 2px 8px;
+      -webkit-appearance: none; appearance: none;
+    }
+    #promptInput::placeholder { color: #89847c; }
+    .composer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .composer-hint { color: #817c74; font-size: 10px; }
+    .send-button {
+      width: 36px; height: 36px; flex: 0 0 36px; border: 0; border-radius: 11px; background: var(--accent);
+      color: #1c1511; font-size: 18px; font-weight: 800; display: grid; place-items: center;
+    }
+    .send-button:hover { background: var(--accent-hover); }
+    .send-button:disabled { opacity: .45; cursor: not-allowed; }
+    .disclaimer { width: min(820px, 100%); margin: 7px auto 0; color: #706b64; font-size: 10px; text-align: center; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.58); z-index: 40; display: none; }
+    .overlay.show { display: block; }
+    .modal {
+      position: fixed; z-index: 50; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(490px, calc(100% - 28px));
+      max-height: min(88dvh, 760px); overflow-y: auto; background: #20201e; border: 1px solid #41403b;
+      border-radius: 18px; padding: 21px; box-shadow: 0 24px 80px rgba(0,0,0,.45); display: none;
+    }
+    .modal.show { display: block; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+    .modal h2 { font-size: 18px; margin: 0; }
+    .modal-intro { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 0 0 18px; }
+    .field { margin: 14px 0; }
+    .field label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 650; margin-bottom: 7px; }
+    .field small { color: var(--muted); font-size: 10px; font-weight: 400; }
+    .field input, .field select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #151514;
+      color: var(--text); font-size: 14px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .btn { border: 1px solid var(--line); background: var(--panel-3); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 12px; }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: #1c1511; font-weight: 750; }
+    .security-note { border: 1px solid rgba(217,119,87,.25); background: rgba(217,119,87,.07); border-radius: 10px; padding: 10px; color: #c7a99a; font-size: 11px; line-height: 1.5; }
+    .toast { position: fixed; z-index: 80; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #302f2b; border: 1px solid var(--line); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 12px; transition: .2s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .mobile-close { display: none; }
+    @media (max-width: 760px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; height: 100dvh; transform: translateX(-105%); box-shadow: 15px 0 45px rgba(0,0,0,.3); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-close { display: grid; }
+      .topbar { height: 56px; flex-basis: 56px; padding: 0 12px; }
+      .mobile-brand { display: block; }
+      .topbar .provider-select { max-width: 112px; padding: 8px 23px 8px 8px; font-size: 11px; }
+      .topbar .key-button { padding: 8px 9px; font-size: 0; gap: 0; }
+      .topbar .key-button .key-dot { margin-right: 1px; }
+      .chat-inner { padding: 25px 17px 18px; }
+      .welcome { min-height: 54vh; padding-bottom: 35px; }
+      .composer-area { padding: 9px 11px max(12px, env(safe-area-inset-bottom)); }
+      .composer { border-radius: 16px; }
+      .composer-hint { display: none; }
+    }
+    @media (max-width: 380px) {
+      .topbar .provider-select { max-width: 96px; }
+      .top-right { gap: 5px; }
+      .topbar .icon-button { width: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+    /* Cawien IA Advanced Workspace */
+    .toolbar-row{width:min(820px,100%);margin:0 auto 8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+    .tool-chip{border:1px solid var(--line);background:#20201e;color:#cfc8bf;border-radius:9px;padding:7px 10px;font-size:11px}
+    .tool-chip:hover{border-color:var(--accent);color:var(--text)}
+    .tool-chip.active{background:rgba(217,119,87,.14);border-color:rgba(217,119,87,.5);color:#f0b49c}
+    .message-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;opacity:.72}
+    .message-action{border:1px solid var(--line);background:#222220;color:var(--muted);border-radius:7px;padding:5px 8px;font-size:10px}
+    .message-action:hover{color:var(--text);border-color:var(--accent)}
+    .status-line{display:flex;gap:9px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:10px;margin:6px 0 0}
+    .status-dot{width:6px;height:6px;border-radius:50%;background:#83bd8b;display:inline-block}
+    .file-pill{display:inline-flex;align-items:center;gap:6px;background:#302f2b;border:1px solid var(--line);padding:5px 8px;border-radius:8px;font-size:10px;color:#d7cfc5;margin:4px 4px 0 0}
+    .advanced-modal{width:min(620px,calc(100% - 24px))}
+    .advanced-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .advanced-grid .field{margin:8px 0}
+    .advanced-modal textarea{width:100%;min-height:110px;resize:vertical;background:#151514;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,monospace}
+    .library-search{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#151514;color:var(--text);margin:8px 0 12px}
+    .library-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#191918}
+    .library-row button{border:0;background:transparent;color:var(--text);text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .library-row small{color:var(--muted);font-size:10px}
+    .empty-state{padding:18px;text-align:center;color:var(--muted);font-size:12px}
+    .code-wrap pre{tab-size:2;}
+    .code-wrap pre code{white-space:pre;}
+    .send-button.stop{background:#a94e4e;color:white;font-size:13px}
+    .composer-tools{display:flex;align-items:center;gap:7px}
+    .composer-tools button{border:0;background:transparent;color:var(--muted);font-size:16px;padding:5px}
+    .composer-tools button:hover{color:var(--accent)}
+    .drop-zone{border:1px dashed #5a5149;border-radius:10px;padding:12px;text-align:center;color:var(--muted);font-size:11px;margin:8px 0}
+    .drop-zone.dragover{border-color:var(--accent);background:rgba(217,119,87,.08)}
+    .metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+    .metric{background:#191918;border:1px solid var(--line);border-radius:10px;padding:10px}
+    .metric strong{display:block;font-size:15px;color:var(--text)}.metric span{font-size:10px;color:var(--muted)}
+    .advanced-modal textarea{min-height:145px;font-size:11px}
+    #labPreview{color-scheme:light}
+    .history-item[aria-current="true"]{background:rgba(217,119,87,.13);color:var(--text);border-left:2px solid var(--accent)}
+    .history-entry{display:flex;align-items:center;gap:3px;min-width:0;border-radius:9px}
+    .history-entry .history-item{flex:1;min-width:0}
+    .history-delete{flex:0 0 27px;width:27px;height:27px;border:0;border-radius:7px;background:transparent;color:#817c74;font-size:15px}
+    .history-delete:hover{background:#392725;color:#ef9a8b}
+    #historySearch{font-size:11px;padding:8px;margin:0 0 8px}
+    .history-entry:hover{background:var(--panel-2)}
+    .provider-health{font-size:11px;line-height:1.55;border:1px solid var(--line);border-radius:9px;padding:9px;margin:6px 0;color:var(--muted)}
+    .message-content table{border-collapse:collapse;display:block;max-width:100%;overflow-x:auto;margin:12px 0;font-size:12px}
+    .message-content th,.message-content td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+    .message-content th{background:#292824;color:var(--text)}
+    .message-content blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--accent);background:rgba(217,119,87,.07);color:#c9c1b8}
+    .message-content hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+    .message-content a{color:#e9a184;text-decoration:underline;overflow-wrap:anywhere}
+    .message-content img{max-width:100%;height:auto;border-radius:8px}
+    .drop-zone{transition:background .15s,border-color .15s}
+    .tool-chip:focus-visible,.message-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+    /* Local syntax theme — no CDN, font, or runtime dependency. */
+    .code-wrap .tok-keyword{color:#d9a0ff}.code-wrap .tok-string{color:#b8d89a}.code-wrap .tok-number{color:#e6bd83}
+    .code-wrap .tok-comment{color:#85877f;font-style:italic}.code-wrap .tok-function{color:#8fc9e8}.code-wrap .tok-tag{color:#e7a078}
+    .code-wrap .tok-attr{color:#c6b1e8}.code-wrap .tok-operator{color:#d9d3ca}.code-wrap .tok-builtin{color:#e4a4b0}
+    .code-wrap .tok-regex{color:#d7c18e}.code-wrap .tok-punctuation{color:#b9b4ac}
+    .code-wrap pre{scrollbar-width:thin;scrollbar-color:#514b43 #171715}
+    .code-wrap .code-line{display:inline}
+    .code-wrap pre code{counter-reset:line}
+    .code-wrap .tok-keyword,.code-wrap .tok-string,.code-wrap .tok-number,.code-wrap .tok-comment,.code-wrap .tok-function,.code-wrap .tok-tag,.code-wrap .tok-attr,.code-wrap .tok-builtin{font-weight:500}
+    .message-content .task-list{list-style:none;padding-left:4px}
+    .message-content .task-list input{accent-color:var(--accent);margin-right:7px}
+    .message-content .md-table-wrap{max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:9px}
+    .message-content .md-table-wrap table{margin:0;border:0;min-width:100%}
+    .message-content .md-table-wrap tr:nth-child(even){background:rgba(255,255,255,.025)}
+    .message-content del{color:var(--muted)}
+    .message-content .md-callout{padding:9px 12px;border-left:3px solid var(--accent);background:rgba(217,119,87,.07);border-radius:0 8px 8px 0;margin:10px 0}
+    .message-content .md-callout p{margin:0}
+
+    @media(max-width:600px){.advanced-grid{grid-template-columns:1fr}.toolbar-row{padding:0 12px}.message-actions{opacity:1}.metric-grid{grid-template-columns:1fr 1fr}#labPreview{height:190px}}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div><div class="brand-name">Cawien IA</div><div class="brand-sub">Ton assistant intelligent</div></div>
+        <button class="icon-button mobile-close" id="closeSidebar" aria-label="Fermer le menu">×</button>
+      </div>
+      <div class="side-primary">
+        <button class="side-button primary" id="newChatBtn"><span class="symbol">＋</span> Nouvelle conversation</button>
+        <button class="side-button" id="sideSettingsBtn"><span class="symbol">⚙</span> Clés API & paramètres</button>
+      </div>
+      <div class="side-label">Conversations récentes</div>
+      <input class="library-search" id="historySearch" placeholder="Rechercher une conversation…" aria-label="Rechercher dans les conversations">
+      <div class="history" id="historyList"></div>
+      <button class="side-button" id="clearHistoryBtn"><span class="symbol">⌫</span> Effacer l'historique</button>
+      <div class="side-spacer"></div>
+      <div class="key-status"><span>Fournisseurs configurés</span><span class="status-count" id="sideKeyCount">0 / 3</span></div>
+      <div class="side-footer">
+        <button class="side-button" id="sideAboutBtn"><span class="symbol">ⓘ</span> À propos de Cawien IA</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="icon-button" id="openSidebar" aria-label="Ouvrir le menu">☰</button>
+          <div class="mobile-brand">Cawien IA</div>
+        </div>
+        <div class="top-right">
+          <select class="provider-select" id="providerSelect" aria-label="Fournisseur actif">
+            <option value="groq">Groq</option>
+            <option value="google">Google AI</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+          <button class="key-button" id="topSettingsBtn" aria-label="Configurer les clés API"><span class="key-dot" id="topKeyDot"></span> Clés API</button>
+        </div>
+      </header>
+
+      <section class="chat-scroll" id="chatScroll" aria-live="polite">
+        <div class="chat-inner" id="chatInner">
+          <div class="welcome" id="welcome">
+            <div class="welcome-mark">✳</div>
+            <h1>Que veux-tu explorer ?</h1>
+            <p>Cawien IA est prêt à t'aider à réfléchir, apprendre, créer et résoudre des problèmes.</p>
+            <div class="suggestions">
+              <button class="suggestion" data-prompt="Explique-moi un concept difficile simplement.">Expliquer un concept</button>
+              <button class="suggestion" data-prompt="Aide-moi à créer un projet web étape par étape.">Créer un projet web</button>
+              <button class="suggestion" data-prompt="Aide-moi à trouver des idées originales.">Trouver des idées</button>
+            </div>
+          </div>
+          <div id="messages"></div>
+        </div>
+      </section>
+
+      <footer class="composer-area">
+        <div class="toolbar-row" id="quickToolbar">
+          <button class="tool-chip active" type="button" data-mode="general">Général</button>
+          <button class="tool-chip" type="button" data-mode="coding">Expert code</button>
+          <button class="tool-chip" type="button" data-mode="debug">Débogage</button>
+          <button class="tool-chip" type="button" data-mode="explain">Explication</button>
+          <button class="tool-chip" type="button" id="libraryButton">Prompts</button>
+          <button class="tool-chip" type="button" id="exportButton">Exporter</button>
+          <button class="tool-chip" type="button" id="codeLabButton">Atelier code</button>
+        </div>
+        <form class="composer" id="chatForm">
+          <textarea id="promptInput" rows="1" placeholder="Écris ton message à Cawien IA..." aria-label="Ton message" enterkeyhint="send"></textarea>
+          <div class="composer-bottom">
+            <div class="composer-tools"><button type="button" id="attachButton" aria-label="Joindre un fichier" title="Joindre un fichier">＋</button><span class="composer-hint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span></div>
+            <input id="fileInput" type="file" accept=".txt,.md,.json,.js,.ts,.jsx,.tsx,.html,.css,.py,.java,.c,.cpp,.h,.sql,.xml,.yaml,.yml,.csv,.log" multiple hidden>
+            <button class="send-button" id="sendButton" type="submit" aria-label="Envoyer le message">↑</button>
+          </div>
+          <div id="attachmentList" aria-live="polite"></div>
+        </form>
+        <div class="disclaimer">Vérifie les informations importantes. Les réponses peuvent contenir des erreurs.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <section class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head"><h2 id="settingsTitle">Clés API & paramètres</h2><button class="icon-button" id="closeSettings" aria-label="Fermer">×</button></div>
+    <p class="modal-intro">Ajoute une ou plusieurs clés. Elles restent enregistrées dans le stockage local de ce navigateur.</p>
+    <div class="field"><label for="groqKey">Clé Groq <small>API compatible OpenAI</small></label><input id="groqKey" type="password" autocomplete="off" placeholder="gsk_..." spellcheck="false"></div>
+    <div class="field"><label for="googleKey">Clé Google AI Studio</label><input id="googleKey" type="password" autocomplete="off" placeholder="AIza..." spellcheck="false"></div>
+    <div class="field"><label for="openrouterKey">Clé OpenRouter</label><input id="openrouterKey" type="password" autocomplete="off" placeholder="sk-or-..." spellcheck="false"></div>
+    <div class="advanced-grid">
+      <div class="field"><label for="groqModel">Modèle Groq</label><input id="groqModel" type="text" value="openai/gpt-oss-20b" spellcheck="false"></div>
+      <div class="field"><label for="googleModel">Modèle Google</label><input id="googleModel" type="text" value="gemini-3.8-flash" spellcheck="false"></div>
+      <div class="field"><label for="openrouterModel">Modèle OpenRouter</label><input id="openrouterModel" type="text" value="openrouter/auto" spellcheck="false"></div>
+      <div class="field"><label for="maxOutputTokens">Sortie maximale</label><select id="maxOutputTokens"><option value="2048">2 048 tokens</option><option value="4096">4 096 tokens</option><option value="8192" selected>8 192 tokens</option><option value="16384">16 384 tokens</option></select></div>
+    </div>
+    <div class="field"><label for="reasoningLevel">Niveau de raisonnement</label>
+      <select id="reasoningLevel">
+        <option value="low">Low — rapide et concis</option>
+        <option value="medium" selected>Medium — équilibré</option>
+        <option value="high">High — approfondi</option>
+        <option value="max">Max — très approfondi</option>
+      </select>
+    </div>
+    <div class="security-note">Sécurité : une application hébergée sur GitHub Pages est publique côté navigateur. Ne partage jamais ce site avec des clés préconfigurées. Pour un usage public, un serveur intermédiaire avec authentification est préférable.</div>
+    <div class="modal-actions"><button class="btn" id="refreshModels">Découvrir les modèles</button><button class="btn" id="testProviders">Tester les clés</button><button class="btn" id="cancelSettings">Annuler</button><button class="btn accent" id="saveSettings">Enregistrer</button></div>
+  </section>
+  <section class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modal-head"><h2 id="aboutTitle">À propos</h2><button class="icon-button" id="closeAbout" aria-label="Fermer">×</button></div>
+    <p class="modal-intro">Cawien IA est une interface web autonome qui peut se connecter à plusieurs moteurs de génération de texte. Les conversations restent dans la mémoire de la page pendant la session ; les clés et le résumé de relais sont conservés localement.</p>
+    <div class="security-note">Les fournisseurs peuvent appliquer leurs propres limites, règles de confidentialité et tarifs. Consulte leurs conditions avant d'envoyer des données personnelles.</div>
+    <div class="modal-actions"><button class="btn accent" id="aboutOk">Compris</button></div>
+  </section>
+  <section class="modal advanced-modal" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+    <div class="modal-head"><h2 id="libraryTitle">Bibliothèque de prompts</h2><button class="icon-button" id="closeLibrary" aria-label="Fermer">×</button></div>
+    <p class="modal-intro">Des consignes prêtes à l'emploi pour lancer des tâches de qualité. Tu peux les modifier avant envoi.</p>
+    <input class="library-search" id="promptSearch" placeholder="Rechercher un prompt…" aria-label="Rechercher un prompt">
+    <div id="promptLibrary"></div>
+    <div class="modal-actions"><button class="btn" id="importChatButton">Importer une conversation JSON</button><button class="btn accent" id="closeLibraryBottom">Fermer</button></div>
+  </section>
+  <section class="modal advanced-modal" id="codeLabModal" role="dialog" aria-modal="true" aria-labelledby="codeLabTitle">
+    <div class="modal-head"><h2 id="codeLabTitle">Atelier code — aperçu HTML/CSS/JS</h2><button class="icon-button" id="closeCodeLab" aria-label="Fermer">×</button></div>
+    <p class="modal-intro">Écris un prototype autonome, lance-le dans un aperçu isolé, puis télécharge-le comme fichier HTML. L'aperçu n'a pas accès au stockage de Cawien IA.</p>
+    <div class="advanced-grid"><div class="field"><label for="labHtml">HTML</label><textarea id="labHtml" spellcheck="false"><main><h1>Bonjour Cawien IA</h1><p>Ton prototype fonctionne.</p><button id="demoButton">Tester</button></main></textarea></div><div class="field"><label for="labCss">CSS</label><textarea id="labCss" spellcheck="false">body{font-family:system-ui;background:#191918;color:#eeeae4;padding:2rem}button{background:#d97757;border:0;border-radius:8px;padding:.7rem 1rem}</textarea></div></div>
+    <div class="field"><label for="labJs">JavaScript</label><textarea id="labJs" spellcheck="false">document.querySelector('#demoButton')?.addEventListener('click',()=>alert('Tout fonctionne !'));</textarea></div>
+    <div class="modal-actions"><button class="btn" id="saveLab">Sauvegarder localement</button><button class="btn" id="resetLab">Réinitialiser</button><button class="btn" id="downloadLab">Télécharger HTML</button><button class="btn accent" id="runLab">Exécuter l'aperçu</button></div>
+    <iframe id="labPreview" title="Aperçu isolé du code" sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;height:230px;border:1px solid var(--line);border-radius:10px;background:white;margin-top:12px"></iframe>
+  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEYS = "cawien_api_keys_v1";
+    const STORAGE_LEVEL = "cawien_reasoning_level_v1";
+    const STORAGE_HANDOFF = "cawien_handoff_v1";
+    const PROVIDERS = ["groq", "google", "openrouter"];
+    const PROVIDER_LABELS = { groq: "Groq", google: "Google AI", openrouter: "OpenRouter" };
+    const DEFAULT_MODELS = {
+      groq: "openai/gpt-oss-20b",
+      google: "gemini-3.8-flash",
+      openrouter: "openrouter/auto"
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const ui = {
+      sidebar: $("sidebar"), overlay: $("overlay"), chatScroll: $("chatScroll"), chatInner: $("chatInner"),
+      messages: $("messages"), welcome: $("welcome"), prompt: $("promptInput"), send: $("sendButton"),
+      provider: $("providerSelect"), settings: $("settingsModal"), about: $("aboutModal"), toast: $("toast")
+    };
+
+    let apiKeys = loadKeys();
+    let conversation = [];
+    let busy = false;
+    let activeConversationId = 0;
+    let handoffMemory = localStorage.getItem(STORAGE_HANDOFF) || "";
+    let toastTimer = null;
+
+    function loadKeys() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS) || "{}");
+        return {
+          groq: typeof parsed.groq === "string" ? parsed.groq : "",
+          google: typeof parsed.google === "string" ? parsed.google : "",
+          openrouter: typeof parsed.openrouter === "string" ? parsed.openrouter : ""
+        };
+      } catch (_) {
+        return { groq: "", google: "", openrouter: "" };
+      }
+    }
+
+    function saveKeys() {
+      localStorage.setItem(STORAGE_KEYS, JSON.stringify(apiKeys));
+      updateKeyIndicators();
+    }
+
+    function activeKeyCount() {
+      return PROVIDERS.filter((provider) => Boolean(apiKeys[provider].trim())).length;
+    }
+
+    function updateKeyIndicators() {
+      const count = activeKeyCount();
+      $("sideKeyCount").textContent = count + " / 3";
+      $("topKeyDot").classList.toggle("active", count > 0);
+      $("topSettingsBtn").title = count + " fournisseur(s) configuré(s)";
+    }
+
+    function showToast(message) {
+      ui.toast.textContent = message;
+      ui.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 2600);
+    }
+
+    function openOverlay() {
+      ui.overlay.classList.add("show");
+    }
+
+    function closeOverlay() {
+      ui.overlay.classList.remove("show");
+      ui.settings.classList.remove("show");
+      ui.about.classList.remove("show");
+    }
+
+    function openSettings() {
+      $("groqKey").value = apiKeys.groq;
+      $("googleKey").value = apiKeys.google;
+      $("openrouterKey").value = apiKeys.openrouter;
+      $("reasoningLevel").value = localStorage.getItem(STORAGE_LEVEL) || "medium";
+      ui.about.classList.remove("show");
+      ui.settings.classList.add("show");
+      openOverlay();
+      $("groqKey").focus();
+    }
+
+    function openAbout() {
+      ui.settings.classList.remove("show");
+      ui.about.classList.add("show");
+      openOverlay();
+    }
+
+    function closeSidebar() {
+      ui.sidebar.classList.remove("open");
+      if (window.matchMedia("(max-width: 760px)").matches) ui.overlay.classList.remove("show");
+    }
+
+    function openSidebar() {
+      ui.sidebar.classList.add("open");
+      if (window.matchMedia("(max-width: 760px)").matches) openOverlay();
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => { ui.chatScroll.scrollTop = ui.chatScroll.scrollHeight; });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function markdownToHtml(markdown) {
+      const codeBlocks = [];
+      let source = String(markdown || "").replace(/\r\n?/g, "\n");
+      source = source.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, language, code) => {
+        const index = codeBlocks.length;
+        codeBlocks.push({ language: language || "code", code: code.replace(/\n$/, "") });
+        return "\u0000CODE" + index + "\u0000";
+      });
+
+      let safe = escapeHtml(source);
+      safe = safe.replace(/^### (.+)$/gm, "<h3>$1</h3>")
+        .replace(/^## (.+)$/gm, "<h2>$1</h2>")
+        .replace(/^# (.+)$/gm, "<h1>$1</h1>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/__(.+?)__/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+        .replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+
+      const lines = safe.split("\n");
+      const output = [];
+      let listType = null;
+      let paragraph = [];
+
+      function closeList() {
+        if (listType) { output.push("</" + listType + ">"); listType = null; }
+      }
+      function flushParagraph() {
+        if (paragraph.length) {
+          output.push("<p>" + paragraph.join("<br>") + "</p>");
+          paragraph = [];
+        }
+      }
+
+      for (const line of lines) {
+        const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+        const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        const heading = /^<h[1-3]>/.test(line);
+        if (unordered || ordered) {
+          flushParagraph();
+          const nextType = unordered ? "ul" : "ol";
+          if (listType !== nextType) { closeList(); listType = nextType; output.push("<" + listType + ">"); }
+          output.push("<li>" + (unordered ? unordered[1] : ordered[1]) + "</li>");
+        } else if (heading) {
+          flushParagraph(); closeList(); output.push(line);
+        } else if (!line.trim()) {
+          flushParagraph(); closeList();
+        } else {
+          closeList(); paragraph.push(line);
+        }
+      }
+      flushParagraph(); closeList();
+
+      let html = output.join("");
+      html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, rawIndex) => {
+        const block = codeBlocks[Number(rawIndex)];
+        const safeCode = escapeHtml(block.code);
+        return '<div class="code-wrap"><div class="code-head"><span>' + escapeHtml(block.language) +
+          '</span><button class="copy-code" type="button" data-copy="' + encodeURIComponent(block.code) +
+          '">Copier</button></div><pre><code>' + safeCode + '</code></pre></div>';
+      });
+      return html || "<p></p>";
+    }
+
+    function addMessage(role, text, options = {}) {
+      ui.welcome.hidden = true;
+      const wrapper = document.createElement("article");
+      wrapper.className = "message " + role;
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = role === "user" ? "T" : "C";
+      avatar.setAttribute("aria-hidden", "true");
+      const body = document.createElement("div");
+      body.className = "message-body";
+      const label = document.createElement("div");
+      label.className = "message-role";
+      label.textContent = role === "user" ? "Toi" : "Cawien IA";
+      body.appendChild(label);
+
+      if (options.thinking) {
+        const details = document.createElement("details");
+        details.className = "thinking";
+        const summary = document.createElement("summary");
+        summary.textContent = "Voir l'explication synthétique";
+        const explanation = document.createElement("p");
+        explanation.textContent = options.thinking;
+        details.append(summary, explanation);
+        body.appendChild(details);
+      }
+
+      const content = document.createElement("div");
+      content.className = "message-content";
+      content.innerHTML = options.error ? '<p class="message-error">' + escapeHtml(text) + "</p>" : markdownToHtml(text);
+      body.appendChild(content);
+      wrapper.append(avatar, body);
+      ui.messages.appendChild(wrapper);
+      scrollToBottom();
+      return wrapper;
+    }
+
+    function addTyping() {
+      const wrapper = document.createElement("article");
+      wrapper.className = "message assistant";
+      wrapper.id = "typingIndicator";
+      wrapper.innerHTML = '<div class="avatar">C</div><div class="message-body"><div class="message-role">Cawien IA</div><div class="typing" aria-label="Réponse en cours"><span></span><span></span><span></span></div></div>';
+      ui.welcome.hidden = true;
+      ui.messages.appendChild(wrapper);
+      scrollToBottom();
+      return wrapper;
+    }
+
+    function buildSystemPrompt(level, memory) {
+      const safeMemory = String(memory || "").slice(0, 5000);
+      return [
+        "<cawien_system>",
+        "<identity>",
+        "Tu es Cawien IA, un assistant polyvalent expert. Ton identité reste Cawien IA. Ne prétends jamais être un autre assistant.",
+        "Priorités : exactitude, utilité, clarté, sécurité, respect de la demande et honnêteté sur les limites. Commence par répondre directement, puis détaille uniquement ce qui aide.",
+        "Pour le code : fournis du code exécutable et cohérent, vérifie mentalement les imports, noms, types, chemins, cas limites et compatibilité. Ne laisse pas de TODO, pseudo-code ou fonctions vides sauf demande explicite. Explique comment lancer et tester. Si le projet est long, structure-le par fichiers et indique précisément où placer chaque partie.",
+        "Pour le débogage : identifie d'abord la cause probable à partir des éléments fournis, distingue faits et hypothèses, puis donne un correctif concret et les étapes de vérification. Ne prétends pas avoir exécuté le code si ce n'est pas le cas.",
+        "Pour les questions factuelles : signale les incertitudes et les informations potentiellement périmées. N'invente jamais de sources, de résultats, de tests ou de capacités.",
+        "</identity>",
+        "<language>Réponds dans la langue de l'utilisateur, avec clarté, précision et naturel.</language>",
+        "<reasoning level=\"" + level + "\">",
+        "Adapte la profondeur : low = rapide et bref, medium = équilibré, high = analyse approfondie, max = vérification exhaustive et structurée. Ne révèle pas de raisonnement privé ; donne plutôt une explication concise des critères, décisions et vérifications utiles.",
+        "</reasoning>",
+        "<response_format>",
+        "Réponds en Markdown lisible. Tu peux inclure un bloc <cawien_thinking> contenant une explication synthétique non privée de la démarche, uniquement si elle apporte une vraie valeur. Place-le avant la réponse finale. Termine par un bloc <cawien_handoff> contenant un résumé bref et factuel de l'objectif, des décisions et de l'étape en cours pour la continuité. Ces blocs sont des métadonnées et ne doivent pas être commentés.",
+        "N'inclus pas les blocs XML dans le texte normal destiné à l'utilisateur. Ne fabrique pas de résumé si aucun contexte utile n'existe.",
+        "</response_format>",
+        "<handoff_memory>",
+        safeMemory ? escapeXml(safeMemory) : "Aucune mémoire de relais précédente.",
+        "</handoff_memory>",
+        "<safety>Respecte les règles de sécurité applicables. Ne prétends pas avoir effectué une action que tu n'as pas effectuée. Signale les incertitudes importantes.</safety>",
+        "</cawien_system>"
+      ].join("\n");
+    }
+
+    function escapeXml(value) {
+      return String(value).replace(/[<>&"']/g, (char) => ({
+        "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;"
+      })[char]);
+    }
+
+    function extractTagged(text, tag) {
+      const regex = new RegExp("<" + tag + ">((?:\\s|\\S)*?)</" + tag + ">", "i");
+      const match = String(text).match(regex);
+      return match ? match[1].trim() : "";
+    }
+
+    function stripInternalTags(text) {
+      return String(text).replace(/<cawien_thinking>[\s\S]*?<\/cawien_thinking>/gi, "")
+        .replace(/<cawien_handoff>[\s\S]*?<\/cawien_handoff>/gi, "").trim();
+    }
+
+    function providerOrder(startProvider) {
+      const start = PROVIDERS.indexOf(startProvider);
+      const rotated = PROVIDERS.slice(start).concat(PROVIDERS.slice(0, start));
+      return rotated.filter((provider) => apiKeys[provider].trim());
+    }
+
+    let activeRequestController = null;
+    async function fetchWithTimeout(url, options, timeoutMs = 90000) {
+      const timeoutController = new AbortController();
+      const timer = setTimeout(() => timeoutController.abort("timeout"), timeoutMs);
+      const externalSignal = options && options.signal;
+      const abortFromExternal = () => timeoutController.abort(externalSignal.reason || "cancelled");
+      if (externalSignal) {
+        if (externalSignal.aborted) abortFromExternal();
+        else externalSignal.addEventListener("abort", abortFromExternal, { once: true });
+      }
+      try {
+        return await fetch(url, { ...options, signal: timeoutController.signal });
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          if (externalSignal && externalSignal.aborted) throw new Error("Génération arrêtée.");
+          throw new Error("Délai dépassé (90 s). Vérifie la connexion ou essaie un autre modèle.");
+        }
+        if (error instanceof TypeError) throw new Error("Connexion impossible au fournisseur. Vérifie Internet, la clé API et les autorisations réseau.");
+        throw error;
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal) externalSignal.removeEventListener("abort", abortFromExternal);
+      }
+    }
+
+    async function callProvider(provider, messages, systemPrompt) {
+      const key = apiKeys[provider].trim();
+      if (!key) throw new Error("Clé API absente pour " + PROVIDER_LABELS[provider] + ".");
+
+      if (provider === "google") {
+        const contents = messages.map((message) => ({
+          role: message.role === "assistant" ? "model" : "user",
+          parts: [{ text: message.content }]
+        }));
+        const response = await fetchWithTimeout(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + DEFAULT_MODELS.google +
+          ":generateContent?key=" + encodeURIComponent(key),
+          {
+            method: "POST",
+            signal: activeRequestController?.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.7, maxOutputTokens: outputLimit ? outputLimit() : 8192 }
+            })
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(readApiError(data, response.status));
+        const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
+        if (!text) throw new Error("Le moteur n'a renvoyé aucun texte.");
+        return text;
+      }
+
+      const url = provider === "groq"
+        ? "https://api.groq.com/openai/v1/chat/completions"
+        : "https://openrouter.ai/api/v1/chat/completions";
+      const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + key };
+      if (provider === "openrouter") {
+        headers["HTTP-Referer"] = window.location.origin;
+        headers["X-Title"] = "Cawien IA";
+      }
+      const response = await fetchWithTimeout(url, {
+        method: "POST",
+        signal: activeRequestController?.signal,
+        headers,
+        body: JSON.stringify({
+          model: DEFAULT_MODELS[provider],
+          messages: [{ role: "system", content: systemPrompt }, ...messages],
+          temperature: 0.7,
+          max_tokens: outputLimit ? outputLimit() : 8192
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(readApiError(data, response.status));
+      const text = data.choices?.[0]?.message?.content;
+      if (typeof text !== "string" || !text.trim()) throw new Error("Le moteur n'a renvoyé aucun texte.");
+      return text;
+    }
+
+    function readApiError(data, status) {
+      const detail = data?.error?.message || data?.message || data?.error || "";
+      const readable = typeof detail === "string" ? detail : JSON.stringify(detail);
+      if (status === 400) return "Requête refusée (400). Vérifie le modèle et les paramètres. " + (readable || "");
+      if (status === 402) return "Crédit ou quota de facturation insuffisant (402). " + (readable || "");
+      if (status === 404) return "Modèle ou endpoint introuvable (404). Change le modèle dans les paramètres. " + (readable || "");
+      if (status === 408) return "Le fournisseur a expiré (408). Réessaie ou change de modèle.";
+      if (status === 429) return "Limite de requêtes atteinte (429). Attends un peu ou utilise un autre fournisseur. " + (readable || "");
+      if (status === 401 || status === 403) return "Clé API invalide, désactivée ou autorisation insuffisante (" + status + "). " + (readable || "");
+      if (status >= 500) return "Le fournisseur rencontre une panne (" + status + "). Essaie un autre moteur. " + (readable || "");
+      return "Erreur API (" + status + "). " + (readable || "Aucun détail fourni.");
+    }
+
+    async function callWithFallback(messages, systemPrompt, startProvider) {
+      const candidates = providerOrder(startProvider);
+      if (!candidates.length) throw new Error("Aucune clé API configurée. Ajoute une clé dans « Clés API ».");
+      const failures = [];
+      for (const provider of candidates) {
+        try {
+          const result = await callProvider(provider, messages, systemPrompt);
+          return { text: result, provider };
+        } catch (error) {
+          if (activeRequestController?.signal.aborted || error.message === "Génération arrêtée.") throw error;
+          failures.push(PROVIDER_LABELS[provider] + " : " + (error.message || "Erreur inconnue"));
+        }
+      }
+      throw new Error("Tous les fournisseurs disponibles ont échoué.\n" + failures.join("\n"));
+    }
+
+    function localHandoffSummary() {
+      const recent = conversation.slice(-6);
+      const userMessages = recent.filter((item) => item.role === "user").map((item) => item.content);
+      const assistantMessages = recent.filter((item) => item.role === "assistant").map((item) => item.content);
+      return [
+        "Objectif : " + (userMessages.slice(-2).join(" | ").slice(0, 650) || "À préciser."),
+        "Décisions / éléments établis : " + (assistantMessages.slice(-2).join(" | ").slice(0, 900) || "Aucune décision enregistrée."),
+        "Étape en cours : poursuivre la dernière demande de l'utilisateur."
+      ].join("\n");
+    }
+
+    async function refreshHandoff(provider) {
+      const transcript = conversation.slice(-10).map((item) =>
+        (item.role === "user" ? "Utilisateur" : "Cawien IA") + " : " + item.content.slice(0, 1100)
+      ).join("\n");
+      const summarySystem = [
+        "<cawien_system><identity>Tu es Cawien IA.</identity>",
+        "<task>Crée une mémoire de relais compacte en français, 3 à 5 phrases maximum, avec l'objectif, les décisions et l'étape actuelle. Conserve uniquement les informations utiles au prochain tour. N'ajoute aucun fait. Réponds uniquement avec le résumé, sans raisonnement privé.</task></cawien_system>"
+      ].join("");
+      try {
+        const result = await callProvider(provider, [{ role: "user", content: transcript }], summarySystem);
+        handoffMemory = stripInternalTags(result).slice(0, 3500) || localHandoffSummary();
+      } catch (_) {
+        handoffMemory = localHandoffSummary();
+      }
+      try { localStorage.setItem(STORAGE_HANDOFF, handoffMemory); } catch (_) { /* stockage facultatif */ }
+    }
+
+    function setBusy(value) {
+      busy = value;
+      ui.send.disabled = value;
+      ui.send.textContent = value ? "…" : "↑";
+      ui.prompt.disabled = value;
+    }
+
+    function resizePrompt() {
+      ui.prompt.style.height = "auto";
+      ui.prompt.style.height = Math.min(ui.prompt.scrollHeight, 180) + "px";
+    }
+
+    async function sendMessage(text) {
+      const content = String(text || "").trim();
+      if (!content || busy) return;
+      if (!activeKeyCount()) {
+        openSettings();
+        showToast("Ajoute au moins une clé API pour commencer.");
+        return;
+      }
+
+      addMessage("user", content);
+      conversation.push({ role: "user", content });
+      persistActiveConversation();
+      ui.prompt.value = "";
+      resizePrompt();
+      setBusy(true);
+      const typing = addTyping();
+      const requestedProvider = ui.provider.value;
+      const level = localStorage.getItem(STORAGE_LEVEL) || "medium";
+      const systemPrompt = buildSystemPrompt(level, handoffMemory);
+
+      try {
+        const result = await callWithFallback(conversation, systemPrompt, requestedProvider);
+        typing.remove();
+        const raw = result.text;
+        const thinking = extractTagged(raw, "cawien_thinking");
+        const handoff = extractTagged(raw, "cawien_handoff");
+        const finalText = stripInternalTags(raw) || "Je n'ai pas pu produire de réponse exploitable.";
+        addMessage("assistant", finalText, { thinking });
+        conversation.push({ role: "assistant", content: finalText });
+        ui.provider.value = result.provider;
+        if (handoff) {
+          handoffMemory = handoff.slice(0, 3500);
+          try { localStorage.setItem(STORAGE_HANDOFF, handoffMemory); } catch (_) { /* stockage facultatif */ }
+        } else {
+          handoffMemory = localHandoffSummary();
+          try { localStorage.setItem(STORAGE_HANDOFF, handoffMemory); } catch (_) { /* stockage facultatif */ }
+        }
+        persistActiveConversation();
+        updateHistory();
+      } catch (error) {
+        typing.remove();
+        addMessage("assistant", error.message || "Une erreur inattendue est survenue.", { error: true });
+        conversation.pop();
+      } finally {
+        setBusy(false);
+        ui.prompt.focus();
+        scrollToBottom();
+      }
+    }
+
+    function startNewChat() {
+      conversation = [];
+      activeConversationId = Date.now();
+      ui.messages.innerHTML = "";
+      ui.welcome.hidden = false;
+      handoffMemory = "";
+      try { localStorage.removeItem(STORAGE_HANDOFF); } catch (_) { /* stockage facultatif */ }
+      updateHistory();
+      closeSidebar();
+      ui.prompt.focus();
+    }
+
+    const historyItems = [];
+    function updateHistory() {
+      const firstUser = conversation.find((item) => item.role === "user");
+      if (firstUser && activeConversationId) {
+        const existing = historyItems.find((item) => item.id === activeConversationId);
+        if (existing) existing.title = firstUser.content;
+        else historyItems.unshift({ id: activeConversationId, title: firstUser.content });
+      }
+      const list = $("historyList");
+      list.replaceChildren();
+      historyItems.slice(0, 12).forEach((item) => {
+        const button = document.createElement("button");
+        button.className = "history-item";
+        button.type = "button";
+        button.textContent = item.title;
+        button.title = item.title;
+        button.addEventListener("click", () => showToast("L'historique est conservé pendant cette session uniquement."));
+        list.appendChild(button);
+      });
+    }
+
+    $("chatForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(ui.prompt.value);
+    });
+    ui.prompt.addEventListener("input", resizePrompt);
+    ui.prompt.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $("chatForm").requestSubmit();
+      }
+    });
+    async function copyTextCompat(text) {
+      // Clipboard API moderne : disponible seulement dans certains contextes sécurisés.
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          // On essaie le mécanisme de compatibilité ci-dessous.
+        }
+      }
+
+      // Compatibilité avec les navigateurs intégrés et les pages content://.
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      area.style.top = "0";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      area.remove();
+      return copied;
+    }
+
+    $("messages").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-copy]");
+      if (!button) return;
+      const code = decodeURIComponent(button.getAttribute("data-copy"));
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      try {
+        const copied = await copyTextCompat(code);
+        if (!copied) throw new Error("Clipboard unavailable");
+        button.textContent = "Copié !";
+        showToast("Code copié dans le presse-papiers.");
+      } catch (_) {
+        button.textContent = "Sélectionner";
+        showToast("Copie bloquée : appuie longuement sur le code pour le sélectionner.");
+      } finally {
+        button.disabled = false;
+        setTimeout(() => {
+          if (button.isConnected) button.textContent = originalLabel || "Copier";
+        }, 1800);
+      }
+    });
+    document.querySelectorAll(".suggestion").forEach((button) => {
+      button.addEventListener("click", () => sendMessage(button.dataset.prompt || ""));
+    });
+
+    $("openSidebar").addEventListener("click", openSidebar);
+    $("closeSidebar").addEventListener("click", closeSidebar);
+    $("newChatBtn").addEventListener("click", startNewChat);
+    $("topSettingsBtn").addEventListener("click", openSettings);
+    $("sideSettingsBtn").addEventListener("click", () => { closeSidebar(); openSettings(); });
+    $("sideAboutBtn").addEventListener("click", () => { closeSidebar(); openAbout(); });
+    $("closeSettings").addEventListener("click", closeOverlay);
+    $("cancelSettings").addEventListener("click", closeOverlay);
+    $("closeAbout").addEventListener("click", closeOverlay);
+    $("aboutOk").addEventListener("click", closeOverlay);
+    ui.overlay.addEventListener("click", () => {
+      closeOverlay();
+      closeSidebar();
+    });
+    $("saveSettings").addEventListener("click", () => {
+      apiKeys = {
+        groq: $("groqKey").value.trim(),
+        google: $("googleKey").value.trim(),
+        openrouter: $("openrouterKey").value.trim()
+      };
+      localStorage.setItem(STORAGE_LEVEL, $("reasoningLevel").value);
+      try {
+        saveKeys();
+        closeOverlay();
+        showToast(activeKeyCount() + " fournisseur(s) configuré(s).");
+      } catch (_) {
+        showToast("Impossible d'enregistrer : stockage local indisponible.");
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeOverlay();
+        closeSidebar();
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (!window.matchMedia("(max-width: 760px)").matches) {
+        ui.sidebar.classList.remove("open");
+        if (!ui.settings.classList.contains("show") && !ui.about.classList.contains("show")) ui.overlay.classList.remove("show");
+      }
+    });
+
+
+    /* ------------------------------------------------------------------
+       CAWIEN IA — ADVANCED CORE
+       Conversation persistence, prompt modes, attachments, export/import,
+       cancellation, history search and local diagnostics.
+       ------------------------------------------------------------------ */
+    const DB_KEY = "cawien_conversations_v3";
+    const PREF_KEY = "cawien_preferences_v3";
+    const MAX_STORED_CHATS = 40;
+    const MAX_FILE_CHARS = 18000;
+    const MAX_CONTEXT_MESSAGES = 28;
+    let chatDatabase = safeReadJSON(DB_KEY, []);
+    let selectedMode = "general";
+    let attachedFiles = [];
+    let requestStartedAt = 0;
+    let lastResponseStats = null;
+
+    function safeReadJSON(key, fallback) {
+      try { const value = JSON.parse(localStorage.getItem(key) || "null"); return value == null ? fallback : value; }
+      catch (_) { return fallback; }
+    }
+    function safeWriteJSON(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (_) { showToast("Stockage plein : exporte tes conversations pour les conserver."); return false; }
+    }
+    function createChatRecord() {
+      return { id: activeConversationId || Date.now(), title: "Nouvelle conversation", updatedAt: Date.now(), messages: [], provider: ui.provider.value, mode: selectedMode, memory: handoffMemory || "" };
+    }
+    function activeRecord() {
+      let record = chatDatabase.find(item => item.id === activeConversationId);
+      if (!record) { record = createChatRecord(); chatDatabase.unshift(record); }
+      return record;
+    }
+    function persistActiveConversation() {
+      if (!conversation.length) return;
+      const record = activeRecord();
+      record.messages = conversation.slice(-160).map(item => ({ role: item.role, content: item.content }));
+      const first = conversation.find(item => item.role === "user");
+      record.title = (first?.content || "Conversation").replace(/\s+/g, " ").slice(0, 72);
+      record.updatedAt = Date.now();
+      record.provider = ui.provider.value;
+      record.mode = selectedMode;
+      record.memory = handoffMemory || "";
+      chatDatabase = chatDatabase.filter(item => item.id !== record.id).slice(0, MAX_STORED_CHATS - 1);
+      chatDatabase.unshift(record);
+      safeWriteJSON(DB_KEY, chatDatabase);
+    }
+    function formatDate(timestamp) {
+      try { return new Intl.DateTimeFormat("fr-FR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }).format(new Date(timestamp)); }
+      catch (_) { return ""; }
+    }
+    function updateHistory() {
+      const list = $("historyList");
+      if (!list) return;
+      list.replaceChildren();
+      chatDatabase.slice(0, 30).forEach(record => {
+        const button = document.createElement("button");
+        button.className = "history-item";
+        button.type = "button";
+        button.textContent = record.title || "Conversation";
+        button.title = (record.title || "Conversation") + " · " + formatDate(record.updatedAt);
+        button.setAttribute("aria-current", record.id === activeConversationId ? "true" : "false");
+        button.addEventListener("click", () => loadConversation(record.id));
+        list.appendChild(button);
+      });
+      if (!chatDatabase.length) {
+        const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "Tes conversations apparaîtront ici."; list.appendChild(empty);
+      }
+    }
+    function loadConversation(id) {
+      const record = chatDatabase.find(item => item.id === id);
+      if (!record) return;
+      activeConversationId = record.id;
+      conversation = Array.isArray(record.messages) ? record.messages.slice() : [];
+      handoffMemory = record.memory || "";
+      selectedMode = record.mode || "general";
+      ui.provider.value = record.provider || ui.provider.value;
+      ui.messages.replaceChildren();
+      ui.welcome.hidden = conversation.length > 0;
+      conversation.forEach(item => addMessage(item.role, item.content));
+      updateModeButtons(); updateHistory(); closeSidebar(); scrollToBottom();
+    }
+    function startNewChat() {
+      persistActiveConversation();
+      conversation = [];
+      activeConversationId = Date.now() + Math.floor(Math.random() * 1000);
+      ui.messages.replaceChildren();
+      ui.welcome.hidden = false;
+      handoffMemory = "";
+      attachedFiles = [];
+      renderAttachments();
+      try { localStorage.removeItem(STORAGE_HANDOFF); } catch (_) {}
+      updateHistory(); closeSidebar(); ui.prompt.focus();
+    }
+    function updateModeButtons() {
+      document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === selectedMode));
+    }
+    const MODE_PROMPTS = {
+      general: "Réponds normalement, en privilégiant la pertinence et la concision.",
+      coding: "MODE EXPERT PROGRAMMATION : agis comme un ingénieur logiciel senior. Analyse les contraintes, choisis une architecture simple et solide, écris du code complet et maintenable, vérifie les cas limites, la sécurité, les performances et la compatibilité. Donne les fichiers complets quand c'est demandé. N'invente pas de tests exécutés.",
+      debug: "MODE DÉBOGAGE : examine les symptômes et le code fourni. Classe les causes probables, isole la cause la plus plausible, propose un correctif minimal et explique comment reproduire et vérifier la résolution. Demande une précision seulement si elle est indispensable.",
+      explain: "MODE PÉDAGOGIQUE : explique progressivement avec des exemples concrets, définis le vocabulaire technique et vérifie que chaque étape découle de la précédente."
+    };
+    function enhanceSystemPrompt(base) { return base + "\n\n<mode_actif>" + escapeXml(MODE_PROMPTS[selectedMode] || MODE_PROMPTS.general) + "</mode_actif>"; }
+    const originalBuildSystemPrompt = buildSystemPrompt;
+    buildSystemPrompt = function(level, memory) { return enhanceSystemPrompt(originalBuildSystemPrompt(level, memory)); };
+
+    function renderAttachments() {
+      const root = $("attachmentList"); if (!root) return; root.replaceChildren();
+      attachedFiles.forEach((file, index) => {
+        const pill = document.createElement("span"); pill.className = "file-pill";
+        const name = document.createElement("span"); name.textContent = file.name + " · " + file.content.length.toLocaleString("fr-FR") + " caractères";
+        const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label", "Retirer " + file.name);
+        remove.addEventListener("click", () => { attachedFiles.splice(index, 1); renderAttachments(); });
+        pill.append(name, remove); root.appendChild(pill);
+      });
+    }
+    async function readTextFile(file) {
+      const allowed = /\.(txt|md|json|js|ts|jsx|tsx|html|css|py|java|c|cpp|h|sql|xml|ya?ml|csv|log)$/i;
+      if (!allowed.test(file.name)) throw new Error("Format non pris en charge : " + file.name);
+      if (file.size > 700000) throw new Error(file.name + " dépasse 700 Ko.");
+      const text = await file.text();
+      return { name: file.name, content: text.slice(0, MAX_FILE_CHARS), truncated: text.length > MAX_FILE_CHARS };
+    }
+    $("attachButton").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async event => {
+      for (const file of Array.from(event.target.files || [])) {
+        try { attachedFiles.push(await readTextFile(file)); }
+        catch (error) { showToast(error.message); }
+      }
+      renderAttachments(); event.target.value = "";
+    });
+    const composer = $("chatForm");
+    composer.addEventListener("dragover", event => { event.preventDefault(); composer.classList.add("dragover"); });
+    composer.addEventListener("dragleave", () => composer.classList.remove("dragover"));
+    composer.addEventListener("drop", async event => {
+      event.preventDefault(); composer.classList.remove("dragover");
+      for (const file of Array.from(event.dataTransfer?.files || [])) {
+        try { attachedFiles.push(await readTextFile(file)); } catch (error) { showToast(error.message); }
+      }
+      renderAttachments();
+    });
+    function buildMessageWithFiles(text) {
+      if (!attachedFiles.length) return text;
+      const fileContext = attachedFiles.map(file => "\n\n--- FICHIER : " + file.name + (file.truncated ? " (extrait tronqué)" : "") + " ---\n" + file.content + "\n--- FIN DU FICHIER ---").join("");
+      return text + "\n\nAnalyse aussi les fichiers joints ci-dessous. Cite les noms de fichiers lorsque tu fais référence à leur contenu." + fileContext;
+    }
+    const originalSendMessage = sendMessage;
+    sendMessage = async function(text) {
+      const enriched = buildMessageWithFiles(String(text || "").trim());
+      if (busy) return;
+      if (!enriched.trim()) return;
+      attachedFiles = []; renderAttachments();
+      requestStartedAt = performance.now();
+      activeRequestController = new AbortController();
+      ui.send.classList.add("stop");
+      ui.send.textContent = "■";
+      await originalSendMessage(enriched);
+      activeRequestController = null;
+      ui.send.classList.remove("stop");
+      ui.send.textContent = "↑";
+      if (conversation.length && conversation[conversation.length - 1].role === "assistant") {
+        lastResponseStats = { durationMs: Math.round(performance.now() - requestStartedAt), provider: ui.provider.value };
+      }
+    };
+    ui.send.addEventListener("click", event => {
+      if (busy && activeRequestController) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        activeRequestController.abort("user");
+        showToast("Arrêt de la génération demandé.");
+      }
+    }, true);
+
+    function exportConversation() {
+      persistActiveConversation();
+      const payload = { app: "Cawien IA", schema: 3, exportedAt: new Date().toISOString(), conversations: chatDatabase };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = "cawien-ia-backup-" + new Date().toISOString().slice(0,10) + ".json";
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1200);
+      showToast("Sauvegarde JSON téléchargée.");
+    }
+    $("exportButton").addEventListener("click", exportConversation);
+    function importConversations(file) {
+      return file.text().then(raw => {
+        const data = JSON.parse(raw);
+        const records = Array.isArray(data) ? data : data.conversations;
+        if (!Array.isArray(records)) throw new Error("Format de sauvegarde invalide.");
+        const valid = records.filter(record => record && Array.isArray(record.messages) && record.messages.every(m => m && ["user","assistant"].includes(m.role) && typeof m.content === "string"));
+        if (!valid.length) throw new Error("Aucune conversation valide trouvée.");
+        const ids = new Set(chatDatabase.map(item => item.id));
+        valid.forEach(record => { if (ids.has(record.id)) record.id = Date.now() + Math.floor(Math.random()*100000); chatDatabase.push(record); });
+        chatDatabase = chatDatabase.sort((a,b) => (b.updatedAt||0)-(a.updatedAt||0)).slice(0, MAX_STORED_CHATS);
+        safeWriteJSON(DB_KEY, chatDatabase); updateHistory(); showToast(valid.length + " conversation(s) importée(s).");
+      });
+    }
+    $("importChatButton").addEventListener("click", () => {
+      const input = document.createElement("input"); input.type = "file"; input.accept = ".json,application/json";
+      input.addEventListener("change", async () => { const file = input.files?.[0]; if (!file) return; try { await importConversations(file); } catch (error) { showToast(error.message || "Import impossible."); } }); input.click();
+    });
+
+    const PROMPT_LIBRARY = [
+      {category:"Programmation",title:"Créer un projet complet",prompt:"Conçois ce projet comme un ingénieur logiciel senior. Commence par clarifier l'architecture et les contraintes, puis fournis une implémentation complète, cohérente, sécurisée et optimisée. Ajoute les instructions d'installation, d'exécution et de test. Projet : "},
+      {category:"Programmation",title:"Audit et amélioration de code",prompt:"Fais un audit approfondi du code suivant : bugs, sécurité, performances, accessibilité, maintenabilité et compatibilité. Classe les problèmes par gravité, explique leur impact et fournis une version corrigée complète. Code : "},
+      {category:"Programmation",title:"Trouver un bug",prompt:"Agis comme un spécialiste du débogage. Analyse le comportement attendu, les symptômes et le code. Identifie les causes plausibles, puis propose un correctif précis et une procédure de vérification. Détails : "},
+      {category:"Programmation",title:"Expliquer un code",prompt:"Explique ce code de façon pédagogique : rôle de chaque partie, flux d'exécution, données, dépendances, pièges et pistes d'amélioration. Code : "},
+      {category:"Rédaction",title:"Améliorer un texte",prompt:"Réécris le texte ci-dessous pour le rendre plus clair, naturel et précis, sans changer le sens ni inventer d'informations. Texte : "},
+      {category:"Apprentissage",title:"Apprendre un sujet",prompt:"Construis une explication progressive de ce sujet, du niveau débutant à intermédiaire, avec exemples concrets, erreurs fréquentes et mini-exercices corrigés. Sujet : "},
+      {category:"Analyse",title:"Comparer des solutions",prompt:"Compare les solutions possibles selon leurs avantages, limites, coût, complexité, sécurité et performances. Termine par une recommandation argumentée et ses conditions. Solutions : "},
+      {category:"Planification",title:"Plan d'action concret",prompt:"Transforme cet objectif en plan d'action réaliste, ordonné par priorité, avec étapes, critères de réussite, risques et solutions de repli. Objectif : "}
+    ];
+    function renderPromptLibrary(filter = "") {
+      const root = $("promptLibrary"); root.replaceChildren();
+      const query = filter.toLocaleLowerCase("fr");
+      const results = PROMPT_LIBRARY.filter(item => (item.title + " " + item.category + " " + item.prompt).toLocaleLowerCase("fr").includes(query));
+      if (!results.length) { const empty=document.createElement("div"); empty.className="empty-state"; empty.textContent="Aucun prompt correspondant."; root.appendChild(empty); return; }
+      results.forEach(item => {
+        const row=document.createElement("div"); row.className="library-row";
+        const button=document.createElement("button"); button.type="button"; button.textContent=item.title;
+        const meta=document.createElement("small"); meta.textContent=item.category;
+        button.addEventListener("click",()=>{ ui.prompt.value=item.prompt; resizePrompt(); closeLibrary(); ui.prompt.focus(); showToast("Prompt ajouté au champ de saisie."); });
+        row.append(button,meta); root.appendChild(row);
+      });
+    }
+    function openLibrary() { ui.settings.classList.remove("show"); ui.about.classList.remove("show"); $("libraryModal").classList.add("show"); openOverlay(); renderPromptLibrary(); $("promptSearch").value=""; }
+    function closeLibrary() { $("libraryModal").classList.remove("show"); if (!ui.settings.classList.contains("show") && !ui.about.classList.contains("show")) ui.overlay.classList.remove("show"); }
+    $("libraryButton").addEventListener("click",openLibrary);
+    $("closeLibrary").addEventListener("click",closeLibrary);
+    $("closeLibraryBottom").addEventListener("click",closeLibrary);
+    $("promptSearch").addEventListener("input",event=>renderPromptLibrary(event.target.value));
+    document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{selectedMode=button.dataset.mode;updateModeButtons();showToast("Mode " + button.textContent + " activé.");}));
+    const originalCloseOverlay = closeOverlay;
+    closeOverlay = function() { originalCloseOverlay(); $("libraryModal")?.classList.remove("show"); };
+    $("newChatBtn").addEventListener("click", () => persistActiveConversation());
+
+    // Lightweight usage and capability diagnostics; no telemetry is transmitted.
+    function getLocalDiagnostics() {
+      return {
+        browser: navigator.userAgent,
+        secureContext: Boolean(window.isSecureContext),
+        clipboard: Boolean(navigator.clipboard?.writeText),
+        storage: (() => { try { const k="__cawien_test"; localStorage.setItem(k,"1"); localStorage.removeItem(k); return true; } catch (_) { return false; } })(),
+        providersConfigured: activeKeyCount(),
+        savedConversations: chatDatabase.length,
+        lastResponse: lastResponseStats
+      };
+    }
+    window.CawienDiagnostics = getLocalDiagnostics;
+    window.CawienExport = exportConversation;
+    window.addEventListener("beforeunload", persistActiveConversation);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") persistActiveConversation(); });
+
+    // Context control: keep the latest turns and avoid sending an unbounded transcript.
+    const originalCallWithFallback = callWithFallback;
+    callWithFallback = async function(messages, systemPrompt, startProvider) {
+      const trimmed = messages.slice(-MAX_CONTEXT_MESSAGES);
+      return originalCallWithFallback(trimmed, systemPrompt, startProvider);
+    };
+    // Avoid accidental repeated clicks while a request is running, but allow stop.
+    const originalSetBusy = setBusy;
+    setBusy = function(value) {
+      originalSetBusy(value);
+      // Le bouton reste actif pendant la génération afin de pouvoir l'interrompre.
+      ui.send.disabled = false;
+      if (value) { ui.send.classList.add("stop"); ui.send.textContent = "■"; ui.send.setAttribute("aria-label", "Arrêter la génération"); }
+      else { ui.send.classList.remove("stop"); ui.send.textContent = "↑"; ui.send.setAttribute("aria-label", "Envoyer le message"); }
+    };
+
+    /* Model controls and provider health checks. */
+    const MODEL_PREF_KEY = "cawien_model_preferences_v1";
+    const modelPreferences = safeReadJSON(MODEL_PREF_KEY, {});
+    Object.keys(DEFAULT_MODELS).forEach(provider => {
+      if (typeof modelPreferences[provider] === "string" && modelPreferences[provider].trim()) DEFAULT_MODELS[provider] = modelPreferences[provider].trim();
+    });
+    const savedOutputLimit = Number(localStorage.getItem("cawien_output_limit_v1") || 8192);
+    function syncModelSettingsToUI() {
+      $("groqModel").value = DEFAULT_MODELS.groq;
+      $("googleModel").value = DEFAULT_MODELS.google;
+      $("openrouterModel").value = DEFAULT_MODELS.openrouter;
+      $("maxOutputTokens").value = String(savedOutputLimit);
+    }
+    const oldOpenSettings = openSettings;
+    openSettings = function() { oldOpenSettings(); syncModelSettingsToUI(); };
+    $("saveSettings").addEventListener("click", () => {
+      const next = {
+        groq: $("groqModel").value.trim(),
+        google: $("googleModel").value.trim(),
+        openrouter: $("openrouterModel").value.trim()
+      };
+      if (Object.values(next).some(value => !value)) { showToast("Chaque modèle doit avoir un identifiant."); return; }
+      Object.assign(DEFAULT_MODELS, next);
+      safeWriteJSON(MODEL_PREF_KEY, next);
+      try { localStorage.setItem("cawien_output_limit_v1", $("maxOutputTokens").value); } catch (_) {}
+    });
+    const originalCallProvider = callProvider;
+    callProvider = async function(provider, messages, systemPrompt) {
+      const result = await originalCallProvider(provider, messages, systemPrompt);
+      return result;
+    };
+    // Apply the selected output budget to all compatible provider requests.
+    const outputLimit = () => Math.max(512, Math.min(16384, Number(localStorage.getItem("cawien_output_limit_v1") || 8192)));
+    const originalFetchWithTimeout = fetchWithTimeout;
+    async function testOneProvider(provider) {
+      const key = apiKeys[provider]?.trim();
+      if (!key) return { provider, ok:false, message:"Clé absente" };
+      try {
+        // Lightweight, low-token test; no user conversation is sent.
+        if (provider === "google") {
+          const response = await originalFetchWithTimeout("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(DEFAULT_MODELS.google) + ":generateContent?key=" + encodeURIComponent(key), {
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({contents:[{role:"user",parts:[{text:"Réponds uniquement : OK"}]}],generationConfig:{maxOutputTokens:8,temperature:0}})
+          }, 18000);
+          const data = await response.json().catch(()=>({}));
+          if (!response.ok) throw new Error(readApiError(data,response.status));
+        } else {
+          const endpoint = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
+          const headers = {"Content-Type":"application/json","Authorization":"Bearer "+key};
+          const response = await originalFetchWithTimeout(endpoint,{method:"POST",headers,body:JSON.stringify({model:DEFAULT_MODELS[provider],messages:[{role:"user",content:"Réponds uniquement : OK"}],max_tokens:8,temperature:0})},18000);
+          const data = await response.json().catch(()=>({}));
+          if (!response.ok) throw new Error(readApiError(data,response.status));
+        }
+        return {provider,ok:true,message:"Connexion opérationnelle"};
+      } catch(error) { return {provider,ok:false,message:error.message||"Échec du test"}; }
+    }
+    $("testProviders").addEventListener("click", async () => {
+      const button = $("testProviders"); button.disabled = true; button.textContent = "Test en cours…";
+      const configured = PROVIDERS.filter(provider => apiKeys[provider].trim());
+      if (!configured.length) { showToast("Ajoute au moins une clé avant le test."); button.disabled=false; button.textContent="Tester les clés"; return; }
+      const results = await Promise.all(configured.map(testOneProvider));
+      const ok = results.filter(result=>result.ok).length;
+      showToast(results.map(result => PROVIDER_LABELS[result.provider]+" : "+(result.ok?"OK":result.message)).join(" · "));
+      button.disabled=false; button.textContent="Tester les clés";
+      console.info("Cawien IA — test des fournisseurs", results);
+      if (ok) updateKeyIndicators();
+    });
+    // Expose only safe diagnostics, never the API keys.
+    window.CawienDiagnostics = () => ({ ...getLocalDiagnostics(), models: { ...DEFAULT_MODELS }, outputLimit: outputLimit(), activeMode: selectedMode });
+
+
+    /* Browser-only HTML playground with isolated execution and local drafts. */
+    const LAB_KEY = "cawien_code_lab_v1";
+    const LAB_DEFAULTS = {
+      html:"<main><h1>Bonjour Cawien IA</h1><p>Ton prototype fonctionne.</p><button id=\"demoButton\">Tester</button></main>",
+      css:"body{font-family:system-ui;background:#191918;color:#eeeae4;padding:2rem}button{background:#d97757;border:0;border-radius:8px;padding:.7rem 1rem}",
+      js:"document.querySelector('#demoButton')?.addEventListener('click',()=>alert('Tout fonctionne !'));"
+    };
+    function labValues() { return {html:$("labHtml").value,css:$("labCss").value,js:$("labJs").value}; }
+    function openCodeLab() {
+      const saved=safeReadJSON(LAB_KEY,null);
+      if(saved){$("labHtml").value=saved.html||LAB_DEFAULTS.html;$("labCss").value=saved.css||LAB_DEFAULTS.css;$("labJs").value=saved.js||LAB_DEFAULTS.js;}
+      $("codeLabModal").classList.add("show");ui.overlay.classList.add("show");runCodeLab();
+    }
+    function closeCodeLab() { $("codeLabModal").classList.remove("show");if(!ui.settings.classList.contains("show")&&!ui.about.classList.contains("show")&&!$("libraryModal").classList.contains("show"))ui.overlay.classList.remove("show"); }
+    function runCodeLab() {
+      const code=labValues();
+      const safeJs=code.js.split("<"+"/script").join("<"+"\\/"+"script");
+      const documentSource="<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>"+code.css+"</style></head><body>"+code.html+"<script>\n"+safeJs+"\n<"+"/script></body></html>";
+      $("labPreview").srcdoc=documentSource;
+    }
+    $("codeLabButton").addEventListener("click",openCodeLab);
+    $("closeCodeLab").addEventListener("click",closeCodeLab);
+    $("runLab").addEventListener("click",runCodeLab);
+    $("saveLab").addEventListener("click",()=>{safeWriteJSON(LAB_KEY,labValues());showToast("Brouillon sauvegardé sur cet appareil.");});
+    $("resetLab").addEventListener("click",()=>{$("labHtml").value=LAB_DEFAULTS.html;$("labCss").value=LAB_DEFAULTS.css;$("labJs").value=LAB_DEFAULTS.js;runCodeLab();});
+    $("downloadLab").addEventListener("click",()=>{
+      const code=labValues();const safeJs=code.js.split("<"+"/script").join("<"+"\\/"+"script");const full="<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Mon prototype</title><style>"+code.css+"</style></head><body>"+code.html+"<script>\n"+safeJs+"\n<"+"/script></body></html>";
+      const url=URL.createObjectURL(new Blob([full],{type:"text/html;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="prototype-cawien.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);showToast("Prototype HTML téléchargé.");
+    });
+    const previousCloseOverlay=closeOverlay;
+    closeOverlay=function(){previousCloseOverlay();$("codeLabModal")?.classList.remove("show");};
+
+    /* Discover models from provider catalogues instead of relying on stale guesses. */
+    async function discoverProviderModels(provider) {
+      const key=apiKeys[provider]?.trim();if(!key)throw new Error("Clé absente");
+      let url,headers={"Authorization":"Bearer "+key};
+      if(provider==="google"){url="https://generativelanguage.googleapis.com/v1beta/models?key="+encodeURIComponent(key);headers={};}
+      else if(provider==="groq")url="https://api.groq.com/openai/v1/models";
+      else url="https://openrouter.ai/api/v1/models";
+      const response=await originalFetchWithTimeout(url,{method:"GET",headers},22000);
+      const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(readApiError(data,response.status));
+      const items=provider==="google"?(data.models||[]):(data.data||[]);
+      return items.map(item=>({id:String(item.id||item.name||"").replace(/^models\//,""),name:item.displayName||item.name||item.id||"",description:item.description||""})).filter(item=>item.id).slice(0,250);
+    }
+    $("refreshModels").addEventListener("click",async()=>{
+      const button=$("refreshModels");button.disabled=true;button.textContent="Recherche…";
+      try{
+        const selected=ui.provider.value;const models=await discoverProviderModels(selected);
+        if(!models.length)throw new Error("Aucun modèle listé par le fournisseur.");
+        const input=$(selected+"Model");const datalistId="models-"+selected;let datalist=$(datalistId);
+        if(!datalist){datalist=document.createElement("datalist");datalist.id=datalistId;input.setAttribute("list",datalistId);input.insertAdjacentElement("afterend",datalist);}
+        datalist.replaceChildren();models.forEach(model=>{const option=document.createElement("option");option.value=model.id;option.label=model.name+(model.description?" — "+model.description.slice(0,100):"");datalist.appendChild(option);});
+        showToast(models.length+" modèles trouvés pour "+PROVIDER_LABELS[selected]+". Choisis-en un dans le champ.");
+      }catch(error){showToast("Découverte impossible : "+error.message);}finally{button.disabled=false;button.textContent="Découvrir les modèles";}
+    });
+
+    /* Add copy actions to assistant messages without altering rendered content. */
+    const originalAddMessage=addMessage;
+    addMessage=function(role,text,options={}){
+      const node=originalAddMessage(role,text,options);
+      if(role==="assistant"&&!options.error){
+        const actions=document.createElement("div");actions.className="message-actions";
+        const copy=document.createElement("button");copy.type="button";copy.className="message-action";copy.textContent="Copier la réponse";
+        copy.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const field=document.createElement("textarea");field.value=text;document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("copy");}copy.textContent="Copié";setTimeout(()=>copy.textContent="Copier la réponse",1400);}catch(_){showToast("Sélectionne le texte manuellement pour le copier.");}});
+        actions.appendChild(copy);node.querySelector(".message-body").appendChild(actions);
+      }
+      return node;
+    };
+    window.CawienLab={run:runCodeLab,save:()=>safeWriteJSON(LAB_KEY,labValues()),diagnostics:()=>getLocalDiagnostics()};
+
+
+    /* Fast dependency-free code tokeniser. It only adds spans to escaped tokens. */
+    function highlightCode(source, language) {
+      const lang=String(language||"").toLowerCase();
+      const htmlLike=["html","xml","svg","vue","svelte"].includes(lang);
+      const pythonLike=["py","python"].includes(lang);
+      const cssLike=["css","scss","less"].includes(lang);
+      const jsonLike=lang==="json";
+      const keywords=new Set(pythonLike?"and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield True False None".split(" "):"const let var function return if else for while do switch case break continue try catch finally throw new class extends super this import export from as async await yield typeof instanceof in of void delete true false null undefined interface type enum public private static readonly async await def pass lambda print None True False".split(" "));
+      const builtins=new Set("console window document navigator fetch Promise Array Object String Number Boolean Math Date JSON Map Set Error TypeError URL Blob File FormData RegExp Intl parseInt parseFloat isNaN alert prompt setTimeout clearTimeout requestAnimationFrame localStorage sessionStorage process require module exports self globalThis HTMLElement Event CustomEvent".split(" "));
+      const tokenPattern=/(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b|\b[A-Za-z_$][\w$]*\b|===|!==|=>|==|!=|<=|>=|&&|\|\||\?\?|\+\+|--|\+=|-=|\*=|\/=|[{}()[\].,;:+*/%=<>!?&|~-])/g;
+      let output="",last=0,match;
+      while((match=tokenPattern.exec(String(source)))!==null){
+        output+=escapeHtml(source.slice(last,match.index));
+        const token=match[0];let type="";
+        if(token.startsWith("//")||token.startsWith("/*")||(pythonLike&&token.startsWith("#")))type="comment";
+        else if((token[0]==='"'||token[0]==="'"||token[0]==="`") )type="string";
+        else if(/^\d/.test(token))type="number";
+        else if(htmlLike&&/^</.test(token))type="tag";
+        else if(keywords.has(token))type="keyword";
+        else if(builtins.has(token))type="builtin";
+        else if(/^[A-Za-z_$][\w$]*$/.test(token)&&/^\s*\(/.test(source.slice(tokenPattern.lastIndex)))type="function";
+        else if(/^(===|!==|=>|==|!=|<=|>=|&&|\|\||\?\?|\+\+|--|\+=|-=|\*=|\/=|[+*/%=<>!?&|~-])$/.test(token))type="operator";
+        else if(/^[{}()[\].,;:]$/.test(token))type="punctuation";
+        output+=type?'<span class="tok-'+type+'">'+escapeHtml(token)+'</span>':escapeHtml(token);
+        last=tokenPattern.lastIndex;
+      }
+      output+=escapeHtml(source.slice(last));
+      return output;
+    }
+    const baseMarkdownToHtml=markdownToHtml;
+    markdownToHtml=function(markdown){
+      let source=String(markdown||"").replace(/\r\n?/g,"\n");
+      const tables=[];
+      source=source.replace(/(^\|[^\n]+\|\s*\n\|[\s:|\-]+\|\s*\n(?:\|[^\n]+\|\s*(?:\n|$))*)/gm,block=>{
+        const rows=block.trim().split("\n").filter(Boolean).map(line=>line.trim().replace(/^\|/ ,"").replace(/\|$/ ,"").split("|").map(cell=>cell.trim()));
+        if(rows.length<2)return block;
+        const headers=rows[0];const body=rows.slice(2);let table='<div class="md-table-wrap"><table><thead><tr>'+headers.map(cell=>'<th>'+escapeHtml(cell)+'</th>').join("")+"</tr></thead><tbody>";
+        body.forEach(row=>{table+="<tr>"+headers.map((_,i)=>"<td>"+escapeHtml(row[i]||"")+"</td>").join("")+"</tr>";});
+        table+="</tbody></table></div>";const index=tables.push(table)-1;return "\nCAWIEN_TABLE_"+index+"\n";
+      });
+      // Preserve callouts and task checkboxes through the original safe Markdown renderer.
+      source=source.replace(/^> ?(.*)$/gm,"<CAWIEN_QUOTE>$1</CAWIEN_QUOTE>");
+      const result=baseMarkdownToHtml(source);
+      let html=result.replace(/CAWIEN_TABLE_(\d+)/g,(_,index)=>tables[Number(index)]||"");
+      html=html.replace(/&lt;CAWIEN_QUOTE&gt;([\s\S]*?)&lt;\/CAWIEN_QUOTE&gt;/g,'<div class="md-callout"><p>$1</p></div>');
+      html=html.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+      html=html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>'<a href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+      return html;
+    };
+    // Replace plain escaped code content with tokenised output at render time.
+    const preHighlightAddMessage=addMessage;
+    addMessage=function(role,text,options={}){
+      const node=preHighlightAddMessage(role,text,options);
+      if(role==="assistant"&&!options.error){
+        node.querySelectorAll(".code-wrap pre code").forEach(code=>{
+          const parent=code.closest(".code-wrap");const language=parent?.querySelector(".code-head span")?.textContent||"";
+          const raw=code.textContent||"";code.innerHTML=highlightCode(raw,language);
+        });
+      }
+      return node;
+    };
+    window.CawienCode={highlight:highlightCode,renderMarkdown:markdownToHtml};
+
+
+    /* Conversation library management: search, rename, delete, bulk clear. */
+    let historyQuery="";
+    function updateHistory() {
+      const list=$("historyList");if(!list)return;list.replaceChildren();
+      const filtered=chatDatabase.filter(record=>(record.title||"Conversation").toLocaleLowerCase("fr").includes(historyQuery));
+      filtered.slice(0,40).forEach(record=>{
+        const row=document.createElement("div");row.className="history-entry";
+        const button=document.createElement("button");button.className="history-item";button.type="button";button.textContent=record.title||"Conversation";
+        button.title=(record.title||"Conversation")+" · "+formatDate(record.updatedAt);button.setAttribute("aria-current",record.id===activeConversationId?"true":"false");
+        button.addEventListener("click",()=>loadConversation(record.id));
+        const remove=document.createElement("button");remove.className="history-delete";remove.type="button";remove.textContent="×";remove.title="Supprimer cette conversation";remove.setAttribute("aria-label","Supprimer "+(record.title||"conversation"));
+        remove.addEventListener("click",event=>{event.stopPropagation();if(!confirm("Supprimer cette conversation de cet appareil ?"))return;chatDatabase=chatDatabase.filter(item=>item.id!==record.id);safeWriteJSON(DB_KEY,chatDatabase);if(activeConversationId===record.id){conversation=[];activeConversationId=Date.now();ui.messages.replaceChildren();ui.welcome.hidden=false;}updateHistory();showToast("Conversation supprimée.");});
+        row.append(button,remove);list.appendChild(row);
+      });
+      if(!filtered.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=historyQuery?"Aucun résultat.":"Tes conversations apparaîtront ici.";list.appendChild(empty);}
+    }
+    $("historySearch").addEventListener("input",event=>{historyQuery=event.target.value.trim().toLocaleLowerCase("fr");updateHistory();});
+    $("clearHistoryBtn").addEventListener("click",()=>{if(!chatDatabase.length)return;if(!confirm("Effacer toutes les conversations enregistrées sur cet appareil ?"))return;chatDatabase=[];safeWriteJSON(DB_KEY,chatDatabase);conversation=[];activeConversationId=Date.now();ui.messages.replaceChildren();ui.welcome.hidden=false;updateHistory();showToast("Historique local effacé.");});
+
+    /* Useful keyboard commands, with safeguards for text fields and IME. */
+    document.addEventListener("keydown",event=>{
+      if(event.isComposing||event.altKey)return;
+      const target=event.target;const editing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="enter"){
+        if(!busy&&!ui.prompt.disabled){event.preventDefault();$("chatForm").requestSubmit();}
+      }
+      if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==="n"){
+        event.preventDefault();if(!busy)startNewChat();
+      }
+      if(!editing&&event.key==="/"&&!event.ctrlKey&&!event.metaKey){event.preventDefault();ui.prompt.focus();}
+    });
+    const shortcutHint=document.querySelector(".composer-hint");
+    if(shortcutHint)shortcutHint.textContent="Entrée : envoyer · Maj+Entrée : nouvelle ligne · Ctrl+Entrée : envoyer";
+
+    /* Richer prompt catalogue for common engineering and study workflows. */
+    PROMPT_LIBRARY.push(
+      {category:"Programmation",title:"Architecture d'application",prompt:"Propose une architecture claire pour cette application. Décris les composants, leurs responsabilités, les flux de données, les interfaces et les choix techniques. Privilégie la simplicité et la maintenabilité. Besoin : "},
+      {category:"Programmation",title:"Optimiser les performances",prompt:"Analyse les performances de cette solution. Identifie les coûts inutiles, les goulots d'étranglement et les optimisations mesurables. Préserve la lisibilité et explique les compromis. Code/contexte : "},
+      {category:"Programmation",title:"Sécurité applicative",prompt:"Effectue une revue défensive de sécurité : validation des entrées, contrôle d'accès, gestion des secrets, stockage, dépendances, erreurs et exposition de données. Classe les risques et propose des corrections concrètes. Contexte : "},
+      {category:"Programmation",title:"Tests automatisés",prompt:"Élabore une stratégie de tests pertinente puis écris les tests correspondants. Couvre les cas normaux, limites, erreurs et régressions. N'affirme pas que les tests ont été exécutés. Code : "},
+      {category:"Programmation",title:"Refactorisation propre",prompt:"Refactorise ce code sans modifier son comportement public. Réduis la duplication, améliore les noms, sépare les responsabilités et conserve la compatibilité. Fournis le code final et les changements essentiels. Code : "},
+      {category:"Web",title:"Audit accessibilité",prompt:"Évalue cette interface selon les bonnes pratiques d'accessibilité : sémantique HTML, clavier, focus, contraste, lecteurs d'écran, libellés, erreurs et mobile. Propose les corrections avec exemples. Interface : "},
+      {category:"Web",title:"Design mobile-first",prompt:"Conçois une interface mobile-first cohérente. Décris la hiérarchie visuelle, les états, les interactions, les dimensions adaptatives, l'accessibilité et les comportements sur petit écran. Besoin : "},
+      {category:"Apprentissage",title:"Fiche de révision",prompt:"Crée une fiche de révision structurée à partir de ce cours. Garde les notions importantes, définitions, mécanismes, exemples et pièges. Distingue clairement ce qui est présent dans le cours de tes explications complémentaires. Cours : "},
+      {category:"Apprentissage",title:"Quiz progressif",prompt:"Prépare un quiz progressif sur ce sujet. Pose une question à la fois, attends ma réponse, puis corrige avec une explication adaptée avant de continuer. Sujet : "},
+      {category:"Analyse",title:"Vérifier une affirmation",prompt:"Évalue cette affirmation. Sépare les faits établis, les hypothèses, les points incertains et les éléments qui nécessiteraient une source récente. Ne complète pas les lacunes par des suppositions. Affirmation : "},
+      {category:"Rédaction",title:"Résumé fidèle",prompt:"Résume le contenu fourni en conservant sa structure, ses termes importants et ses nuances. N'ajoute aucune information extérieure. Signale les éléments absents ou ambigus. Contenu : "},
+      {category:"Données",title:"Analyser un tableau",prompt:"Analyse les données fournies : structure, tendances, valeurs atypiques, limites, calculs pertinents et conclusions prudentes. Vérifie les unités et explique les hypothèses. Données : "},
+      {category:"Planification",title:"Découper un grand projet",prompt:"Découpe ce projet en jalons livrables et dépendances. Pour chaque étape, donne le résultat attendu, les critères d'acceptation, les risques et la priorité. Projet : "},
+      {category:"Créativité",title:"Trouver des idées utiles",prompt:"Propose des idées variées mais réalisables. Pour chacune, donne le bénéfice, la difficulté, les contraintes et une première étape concrète. Évite les variantes superficielles. Thème : "},
+      {category:"Support",title:"Réponse à une erreur",prompt:"Aide-moi à résoudre cette erreur. Explique ce qu'elle signifie, les causes les plus plausibles, les vérifications à faire dans l'ordre et la correction la plus sûre. Environnement et erreur : "}
+    );
+    window.CawienHistory={search:value=>{historyQuery=String(value||"").toLocaleLowerCase("fr");$("historySearch").value=value||"";updateHistory();},clear:()=>{chatDatabase=[];safeWriteJSON(DB_KEY,chatDatabase);updateHistory();}};
+
+    updateModeButtons();
+    updateHistory();
+    syncModelSettingsToUI();
+    if (chatDatabase.length && !conversation.length) {
+      // Restore the most recent session only when the page starts empty.
+      const latest = chatDatabase[0];
+      if (latest && latest.messages?.length) loadConversation(latest.id);
+    }
+
+    updateKeyIndicators();
+    if (!activeConversationId) activeConversationId = Date.now();
+    if (!activeKeyCount()) {
+      // L'application reste utilisable et affiche la configuration au premier envoi.
+    }
+  </script>
+</body>
+</html>
